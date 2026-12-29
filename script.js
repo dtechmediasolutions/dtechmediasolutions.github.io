@@ -616,17 +616,20 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
             publicProjectsGrid.innerHTML = projects.map(p => `
-                <article class="project-card">
-                    <img src="${p.image || 'https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=900&q=80'}" alt="${p.title}" class="project-card-img">
-                    <div class="project-card-body">
-                        <div class="project-meta">
-                            <span class="card-badge" style="margin:0;">${p.tag}</span>
-                            <span class="project-date">${p.date || ''}</span>
+                <a href="entrada.html?id=${p.id}" class="project-card-link">
+                    <article class="project-card">
+                        <img src="${p.image || 'https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=900&q=80'}" alt="${p.title}" class="project-card-img">
+                        <div class="project-card-body">
+                            <div class="project-meta">
+                                <span class="card-badge" style="margin:0;">${p.tag}</span>
+                                <span class="project-date">${p.date || ''}</span>
+                            </div>
+                            <h3>${p.title}</h3>
+                            <p>${(p.summary || '').slice(0, 140)}${(p.summary || '').length > 140 ? '...' : ''}</p>
+                            <span class="link-arrow" style="margin-top: 1rem;">Leer publicación y comentar <span class="material-symbols-outlined">east</span></span>
                         </div>
-                        <h3>${p.title}</h3>
-                        <p>${p.summary}</p>
-                    </div>
-                </article>
+                    </article>
+                </a>
             `).join("");
         }, (err) => {
             console.error("Error cargando proyectos:", err);
@@ -772,5 +775,132 @@ document.addEventListener("DOMContentLoaded", () => {
                 });
             });
         });
+    }
+    // =========================================
+    // 8. PÁGINA DE LECTURA Y COMENTARIOS (entrada.html)
+    // =========================================
+    const articleContent = document.getElementById("articleContent");
+    if (articleContent) {
+        const params = new URLSearchParams(window.location.search);
+        const postId = params.get("id");
+
+        if (!postId) {
+            articleContent.innerHTML = `<p style="color:#f87171; padding:3rem; text-align:center;">No se especificó ninguna publicación.</p>`;
+        } else {
+            // Cargar datos del artículo
+            db.collection("proyectos").doc(postId).get().then((doc) => {
+                if (!doc.exists) {
+                    articleContent.innerHTML = `<p style="color:#f87171; padding:3rem; text-align:center;">Esta publicación no existe o fue eliminada.</p>`;
+                    return;
+                }
+
+                const p = doc.data();
+                document.title = `${p.title} | D-Tech Media Solutions`;
+                const shareUrl = encodeURIComponent(window.location.href);
+                const shareText = encodeURIComponent(`Mira esta publicación de D-Tech Media Solutions: ${p.title}`);
+
+                articleContent.innerHTML = `
+                    <img src="${p.image || 'https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=1200&q=85'}" alt="${p.title}" class="article-hero-img">
+                    <div class="article-body">
+                        <div class="project-meta">
+                            <span class="card-badge" style="margin:0;">${p.tag}</span>
+                            <span class="project-date">${p.date || ''}</span>
+                        </div>
+                        <h1>${p.title}</h1>
+                        <div class="article-text">${p.summary}</div>
+                        <div class="article-share-bar">
+                            <span style="color: var(--text-muted); font-size: 0.9rem;">¿Te resultó útil esta publicación?</span>
+                            <a href="https://wa.me/?text=${shareText}%20${shareUrl}" target="_blank" class="btn-action btn-wp" style="padding: 0.6rem 1.2rem; font-size: 0.88rem;">
+                                Compartir por WhatsApp
+                            </a>
+                        </div>
+                    </div>
+                `;
+            });
+
+            // Mostrar formulario o invitación a iniciar sesión según estado
+            auth.onAuthStateChanged((user) => {
+                const container = document.getElementById("commentFormContainer");
+                if (!container) return;
+
+                if (!user) {
+                    container.innerHTML = `
+                        <div class="comment-login-prompt">
+                            <p>Inicia sesión con tu cuenta de cliente para dejar un comentario.</p>
+                            <a href="login.html" class="btn-nexxt" style="padding: 0.65rem 1.5rem; font-size: 0.9rem;">Iniciar Sesión</a>
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = `
+                        <form id="newCommentForm" class="comment-form">
+                            <textarea id="commentInput" rows="3" required placeholder="Escribe tu comentario o pregunta sobre esta publicación..."></textarea>
+                            <button type="submit" class="btn-nexxt" style="border:none; cursor:pointer; padding: 0.7rem 1.6rem;">Publicar Comentario</button>
+                        </form>
+                    `;
+
+                    document.getElementById("newCommentForm").addEventListener("submit", async (e) => {
+                        e.preventDefault();
+                        const text = document.getElementById("commentInput").value.trim();
+                        if (!text) return;
+
+                        try {
+                            await db.collection("proyectos").doc(postId).collection("comentarios").add({
+                                author: user.displayName || user.email.split("@")[0],
+                                authorEmail: user.email,
+                                text: text,
+                                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                            });
+                            document.getElementById("commentInput").value = "";
+                            showToast("Comentario publicado.");
+                        } catch (err) {
+                            showToast("Error al comentar: " + err.message);
+                        }
+                    });
+                }
+            });
+
+            // Escuchar comentarios en tiempo real
+            const commentsList = document.getElementById("commentsList");
+            const commentsCount = document.getElementById("commentsCount");
+
+            db.collection("proyectos").doc(postId).collection("comentarios")
+                .orderBy("createdAt", "desc")
+                .onSnapshot((snapshot) => {
+                    const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    if (commentsCount) commentsCount.textContent = items.length;
+
+                    if (items.length === 0) {
+                        commentsList.innerHTML = `<p style="color: var(--text-muted);">Aún no hay comentarios. ¡Sé el primero en opinar!</p>`;
+                        return;
+                    }
+
+                    const isAdmin = currentUser && currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+
+                    commentsList.innerHTML = items.map(c => {
+                        const dateStr = c.createdAt ? c.createdAt.toDate().toLocaleDateString("es-EC") : "Ahora";
+                        return `
+                            <div class="comment-item">
+                                <div class="comment-header">
+                                    <div>
+                                        <span class="comment-author">${c.author}</span>
+                                        <span class="comment-date"> • ${dateStr}</span>
+                                    </div>
+                                    ${isAdmin ? `<button class="btn-sm btn-del btn-del-comment" data-cid="${c.id}">Eliminar</button>` : ""}
+                                </div>
+                                <div class="comment-text">${c.text}</div>
+                            </div>
+                        `;
+                    }).join("");
+
+                    if (isAdmin) {
+                        commentsList.querySelectorAll(".btn-del-comment").forEach(btn => {
+                            btn.addEventListener("click", async () => {
+                                await db.collection("proyectos").doc(postId).collection("comentarios").doc(btn.getAttribute("data-cid")).delete();
+                                showToast("Comentario eliminado.");
+                            });
+                        });
+                    }
+                });
+        }
     }
 });
