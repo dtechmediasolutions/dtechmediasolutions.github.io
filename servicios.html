@@ -96,11 +96,39 @@
             </div>
         </section>
         <!-- Sección Dinámica de Proyectos y Noticias (Controlada desde el Admin) -->
+        <!-- Buscador de Seguimiento de Reparaciones -->
+        <section class="repair-tracker-section reveal">
+            <span class="section-eyebrow">SERVICIO TÉCNICO TRANSPARENTE</span>
+            <h2>Seguimiento de tu Reparación</h2>
+            <p class="services-subtitle">Ingresa el código de orden de tu equipo (ej. <strong>DT-101</strong>) para consultar su estado en tiempo real.</p>
+            
+            <form id="repairSearchForm" class="repair-search-bar">
+                <input type="text" id="repairCodeInput" placeholder="Ej. DT-101" required>
+                <button type="submit" class="btn-nexxt" style="border:none; cursor:pointer;">Consultar Estado</button>
+            </form>
+            <div id="repairResultBox" class="repair-result hidden"></div>
+        </section>
+
+        <!-- Sección Dinámica de Proyectos y Noticias con Filtros -->
         <section class="projects-showcase-section">
             <div class="section-header reveal">
                 <span class="section-eyebrow">PORTAFOLIO Y ACTUALIDAD</span>
                 <h2>Proyectos Recientes y Noticias</h2>
                 <p class="services-subtitle">Conoce nuestras últimas instalaciones de domótica, mantenimientos realizados y novedades tecnológicas.</p>
+            </div>
+
+            <div class="store-controls">
+                <div class="filter-tabs" id="projectCategoryFilters">
+                    <button class="filter-btn active" data-tag="Todos">Todos</button>
+                    <button class="filter-btn" data-tag="Domótica">Domótica</button>
+                    <button class="filter-btn" data-tag="Soporte Técnico">Soporte Técnico</button>
+                    <button class="filter-btn" data-tag="Noticia">Noticias</button>
+                    <button class="filter-btn" data-tag="Lanzamiento">Servicios</button>
+                </div>
+                <div class="search-box">
+                    <span class="material-symbols-outlined">search</span>
+                    <input type="text" id="projectSearchInput" placeholder="Buscar proyecto o noticia...">
+                </div>
             </div>
             
             <div class="projects-grid" id="publicProjectsGrid">

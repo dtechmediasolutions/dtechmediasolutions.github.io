@@ -180,7 +180,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
             productsGrid.innerHTML = filtered.map(p => `
                 <article class="product-card">
-                    <img src="${p.image || 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=80'}" alt="${p.name}" class="product-img">
+                    <a href="producto.html?id=${p.id}" style="display:block; color:inherit; text-decoration:none;">
+                        <img src="${p.image || 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=80'}" alt="${p.name}" class="product-img">
+                    </a>
                     <div class="product-body">
                         <div class="product-meta">
                             <span class="card-badge" style="margin:0;">${p.category}</span>
@@ -188,7 +190,9 @@ document.addEventListener("DOMContentLoaded", () => {
                                 ${p.stock > 0 ? `Stock: ${p.stock}` : 'Agotado'}
                             </span>
                         </div>
-                        <h3>${p.name}</h3>
+                        <a href="producto.html?id=${p.id}" style="color:inherit; text-decoration:none;">
+                            <h3>${p.name}</h3>
+                        </a>
                         <p>${p.desc}</p>
                         <div class="product-footer">
                             <span class="product-price">$${Number(p.price).toFixed(2)}</span>
@@ -902,5 +906,347 @@ document.addEventListener("DOMContentLoaded", () => {
                     }
                 });
         }
+    }
+    // =========================================
+    // 9. FICHA DE DETALLE DE PRODUCTO (producto.html)
+    // =========================================
+    const productDetailContent = document.getElementById("productDetailContent");
+    if (productDetailContent) {
+        const params = new URLSearchParams(window.location.search);
+        const prodId = params.get("id");
+
+        if (!prodId) {
+            productDetailContent.innerHTML = `<p style="color:#f87171; padding:3rem; text-align:center;">No se especificó ningún producto.</p>`;
+        } else {
+            db.collection("productos").doc(prodId).get().then((doc) => {
+                if (!doc.exists) {
+                    productDetailContent.innerHTML = `<p style="color:#f87171; padding:3rem; text-align:center;">Este producto no existe o fue retirado.</p>`;
+                    return;
+                }
+                const p = { id: doc.id, ...doc.data() };
+                document.title = `${p.name} | D-Tech Media Solutions`;
+                const wpMsg = encodeURIComponent(`Hola D-Tech, me interesa obtener más información sobre el producto: ${p.name} ($${Number(p.price).toFixed(2)}).`);
+
+                productDetailContent.innerHTML = `
+                    <img src="${p.image || 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1000&q=80'}" alt="${p.name}" class="product-detail-img">
+                    <div class="product-detail-info">
+                        <div class="product-meta">
+                            <span class="card-badge" style="margin:0;">${p.category}</span>
+                            <span class="product-stock ${p.stock <= 0 ? 'out' : ''}">${p.stock > 0 ? `Stock disponible: ${p.stock}` : 'Agotado'}</span>
+                        </div>
+                        <h1>${p.name}</h1>
+                        <div class="product-detail-price">$${Number(p.price).toFixed(2)}</div>
+                        <div class="product-detail-desc">${p.desc}</div>
+                        <div style="display:flex; gap:1rem; flex-wrap:wrap; align-items:center;">
+                            <input type="number" id="detailQty" value="1" min="1" max="${Math.max(1, p.stock)}" style="width:72px; padding:0.75rem; border-radius:10px; border:1px solid #334155; background:var(--bg-dark); color:#fff; font-weight:700;">
+                            <button id="detailAddCartBtn" class="btn-nexxt" style="border:none; cursor:pointer;" ${p.stock <= 0 ? 'disabled style="opacity:0.4;"' : ''}>
+                                <span class="material-symbols-outlined">add_shopping_cart</span> Agregar al carrito
+                            </button>
+                            <a href="https://wa.me/${WHATSAPP_NUMBER}?text=${wpMsg}" target="_blank" class="btn-action btn-wp" style="padding:0.85rem 1.4rem;">Preguntar por WhatsApp</a>
+                        </div>
+                    </div>
+                `;
+
+                document.getElementById("detailAddCartBtn")?.addEventListener("click", () => {
+                    if (!currentUser) {
+                        showToast("Inicia sesión para agregar al carrito. Redirigiendo...");
+                        setTimeout(() => { window.location.href = "login.html"; }, 1200);
+                        return;
+                    }
+                    const qty = Math.max(1, parseInt(document.getElementById("detailQty").value) || 1);
+                    if (qty > p.stock) {
+                        showToast("No hay suficiente stock.");
+                        return;
+                    }
+                    const cart = getCart();
+                    const existing = cart.find(i => i.id === p.id);
+                    if (existing) existing.qty = Math.min(p.stock, existing.qty + qty);
+                    else cart.push({ id: p.id, name: p.name, price: Number(p.price), qty });
+                    saveCart(cart);
+                    showToast(`Agregado (${qty}x) al carrito.`);
+                });
+            });
+        }
+    }
+
+    // =========================================
+    // 10. SEGUIMIENTO DE REPARACIONES (servicios.html)
+    // =========================================
+    const repairSearchForm = document.getElementById("repairSearchForm");
+    if (repairSearchForm) {
+        repairSearchForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const code = document.getElementById("repairCodeInput").value.trim().toUpperCase();
+            const resultBox = document.getElementById("repairResultBox");
+            if (!code) return;
+
+            resultBox.classList.remove("hidden");
+            resultBox.innerHTML = `<p style="color:var(--text-muted);">Buscando orden ${code}...</p>`;
+
+            try {
+                const doc = await db.collection("reparaciones").doc(code).get();
+                if (!doc.exists) {
+                    resultBox.innerHTML = `<p style="color:#f87171;">No encontramos ninguna orden con el código <strong>${code}</strong>. Verifica el código o escríbenos por WhatsApp.</p>`;
+                    return;
+                }
+                const r = doc.data();
+                resultBox.innerHTML = `
+                    <div class="project-meta">
+                        <span class="card-badge" style="margin:0;">${r.status}</span>
+                        <span class="project-date">Orden: ${code}</span>
+                    </div>
+                    <h4 style="margin:0.5rem 0;">${r.device}</h4>
+                    <p style="color:var(--text-muted); font-size:0.92rem; margin-bottom:0.6rem;"><strong>Cliente:</strong> ${r.client} ${r.budget ? ` • <strong>Presupuesto:</strong> $${Number(r.budget).toFixed(2)}` : ''}</p>
+                    <p style="color:#e2e8f0; font-size:0.95rem;">${r.notes || 'Sin observaciones adicionales.'}</p>
+                `;
+            } catch (err) {
+                resultBox.innerHTML = `<p style="color:#f87171;">Error al consultar: ${err.message}</p>`;
+            }
+        });
+    }
+
+    // Filtros y búsqueda para el Noticiero en servicios.html
+    const projFilters = document.getElementById("projectCategoryFilters");
+    const projSearch = document.getElementById("projectSearchInput");
+    if (projFilters && projSearch && publicProjectsGrid) {
+        let activeTag = "Todos";
+        let activeQuery = "";
+        let cachedProjects = [];
+
+        db.collection("proyectos").orderBy("date", "desc").onSnapshot((snap) => {
+            cachedProjects = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            renderFilteredProjects();
+        });
+
+        function renderFilteredProjects() {
+            const list = cachedProjects.filter(p => {
+                const okTag = activeTag === "Todos" || p.tag === activeTag;
+                const okText = (p.title || "").toLowerCase().includes(activeQuery) || (p.summary || "").toLowerCase().includes(activeQuery);
+                return okTag && okText;
+            });
+            if (list.length === 0) {
+                publicProjectsGrid.innerHTML = `<p style="color: var(--text-muted); grid-column:1/-1; text-align:center;">No hay publicaciones que coincidan con tu filtro.</p>`;
+                return;
+            }
+            publicProjectsGrid.innerHTML = list.map(p => `
+                <a href="entrada.html?id=${p.id}" class="project-card-link">
+                    <article class="project-card">
+                        <img src="${p.image || 'https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=900&q=80'}" alt="${p.title}" class="project-card-img">
+                        <div class="project-card-body">
+                            <div class="project-meta">
+                                <span class="card-badge" style="margin:0;">${p.tag}</span>
+                                <span class="project-date">${p.date || ''} • ${p.views || 0} vistas</span>
+                            </div>
+                            <h3>${p.title}</h3>
+                            <p>${(p.summary || '').slice(0, 140)}${(p.summary || '').length > 140 ? '...' : ''}</p>
+                            <span class="link-arrow" style="margin-top: 1rem;">Leer publicación <span class="material-symbols-outlined">east</span></span>
+                        </div>
+                    </article>
+                </a>
+            `).join("");
+        }
+
+        projFilters.querySelectorAll(".filter-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                projFilters.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+                btn.classList.add("active");
+                activeTag = btn.getAttribute("data-tag");
+                renderFilteredProjects();
+            });
+        });
+
+        projSearch.addEventListener("input", (e) => {
+            activeQuery = e.target.value.toLowerCase().trim();
+            renderFilteredProjects();
+        });
+    }
+
+    // =========================================
+    // 11. VISTAS, ME GUSTA Y RELACIONADOS (entrada.html)
+    // =========================================
+    const relatedPostsGrid = document.getElementById("relatedPostsGrid");
+    if (articleContent && relatedPostsGrid) {
+        const params = new URLSearchParams(window.location.search);
+        const currentPostId = params.get("id");
+
+        if (currentPostId) {
+            // Sumar 1 vista automáticamente
+            db.collection("proyectos").doc(currentPostId).update({
+                views: firebase.firestore.FieldValue.increment(1)
+            }).catch(() => {});
+
+            // Inyectar barra de likes y vistas cuando cargue el artículo
+            const statsObserver = new MutationObserver(() => {
+                const shareBar = articleContent.querySelector(".article-share-bar");
+                if (shareBar && !articleContent.querySelector(".article-stats-bar")) {
+                    db.collection("proyectos").doc(currentPostId).onSnapshot((doc) => {
+                        if (!doc.exists) return;
+                        const d = doc.data();
+                        let stats = articleContent.querySelector(".article-stats-bar");
+                        if (!stats) {
+                            stats = document.createElement("div");
+                            stats.className = "article-stats-bar";
+                            shareBar.parentNode.insertBefore(stats, shareBar);
+                        }
+                        const likedKey = `dtech_liked_${currentPostId}`;
+                        const isLiked = localStorage.getItem(likedKey) === "1";
+                        stats.innerHTML = `
+                            <span>👁️ ${d.views || 0} vistas</span>
+                            <button type="button" class="btn-like ${isLiked ? 'liked' : ''}" id="likePostBtn">
+                                <span class="material-symbols-outlined" style="font-size:18px;">thumb_up</span>
+                                Útil (${d.likes || 0})
+                            </button>
+                        `;
+                        stats.querySelector("#likePostBtn").addEventListener("click", async () => {
+                            if (localStorage.getItem(likedKey) === "1") return;
+                            localStorage.setItem(likedKey, "1");
+                            await db.collection("proyectos").doc(currentPostId).update({
+                                likes: firebase.firestore.FieldValue.increment(1)
+                            });
+                            showToast("¡Gracias por tu valoración!");
+                        });
+                    });
+                }
+            });
+            statsObserver.observe(articleContent, { childList: true, subtree: true });
+
+            // Cargar publicaciones relacionadas
+            db.collection("proyectos").orderBy("date", "desc").limit(4).get().then((snap) => {
+                const others = snap.docs
+                    .map(d => ({ id: d.id, ...d.data() }))
+                    .filter(p => p.id !== currentPostId)
+                    .slice(0, 3);
+                if (others.length === 0) {
+                    document.getElementById("relatedPostsSection").classList.add("hidden");
+                    return;
+                }
+                relatedPostsGrid.innerHTML = others.map(p => `
+                    <a href="entrada.html?id=${p.id}" class="project-card-link">
+                        <article class="project-card">
+                            <img src="${p.image || 'https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=600&q=80'}" alt="${p.title}" class="project-card-img" style="height:140px;">
+                            <div class="project-card-body" style="padding:1rem;">
+                                <span class="card-badge" style="margin-bottom:0.4rem;">${p.tag}</span>
+                                <h3 style="font-size:1rem;">${p.title}</h3>
+                            </div>
+                        </article>
+                    </a>
+                `).join("");
+            });
+        }
+    }
+
+    // =========================================
+    // 12. PESTAÑAS DE PEDIDOS Y REPARACIONES EN ADMIN (login.html)
+    // =========================================
+    const cmsTabOrders = document.getElementById("cmsTabOrders");
+    const cmsTabRepairs = document.getElementById("cmsTabRepairs");
+    const cmsOrdersView = document.getElementById("cmsOrdersView");
+    const cmsRepairsView = document.getElementById("cmsRepairsView");
+
+    if (cmsTabOrders && cmsTabRepairs) {
+        function hideAllCmsViews() {
+            [cmsTabProducts, cmsTabProjects, cmsTabOrders, cmsTabRepairs].forEach(b => b?.classList.remove("active"));
+            [cmsProductsView, cmsProjectsView, cmsOrdersView, cmsRepairsView].forEach(v => v?.classList.add("hidden"));
+        }
+
+        cmsTabProducts?.addEventListener("click", () => { hideAllCmsViews(); cmsTabProducts.classList.add("active"); cmsProductsView.classList.remove("hidden"); });
+        cmsTabProjects?.addEventListener("click", () => { hideAllCmsViews(); cmsTabProjects.classList.add("active"); cmsProjectsView.classList.remove("hidden"); });
+
+        let ordersLoaded = false;
+        cmsTabOrders.addEventListener("click", () => {
+            hideAllCmsViews();
+            cmsTabOrders.classList.add("active");
+            cmsOrdersView.classList.remove("hidden");
+            if (!ordersLoaded) {
+                ordersLoaded = true;
+                db.collection("pedidos").orderBy("fecha", "desc").onSnapshot((snap) => {
+                    const list = document.getElementById("adminOrdersList");
+                    document.getElementById("adminOrdersCount").textContent = snap.size;
+                    if (snap.empty) {
+                        list.innerHTML = `<p style="color:var(--text-muted);">Aún no hay pedidos registrados.</p>`;
+                        return;
+                    }
+                    list.innerHTML = snap.docs.map(doc => {
+                        const o = doc.data();
+                        const itemsText = (o.items || []).map(i => `${i.qty}x ${i.name}`).join(", ");
+                        const fechaStr = o.fecha ? o.fecha.toDate().toLocaleString("es-EC") : "Reciente";
+                        return `
+                            <div class="admin-product-row" style="flex-wrap:wrap;">
+                                <div>
+                                    <strong>${o.clienteNombre || o.clienteEmail}</strong> — <span style="color:var(--accent-bright);">$${Number(o.total || 0).toFixed(2)}</span>
+                                    <span style="display:block; font-size:0.82rem; color:var(--text-muted);">${itemsText} • ${fechaStr}</span>
+                                </div>
+                                <select class="order-status-select" data-oid="${doc.id}">
+                                    ${["Pendiente", "En proceso", "Entregado", "Cancelado"].map(st => `<option value="${st}" ${o.estado === st ? 'selected' : ''}>${st}</option>`).join("")}
+                                </select>
+                            </div>
+                        `;
+                    }).join("");
+
+                    list.querySelectorAll(".order-status-select").forEach(sel => {
+                        sel.addEventListener("change", async () => {
+                            await db.collection("pedidos").doc(sel.getAttribute("data-oid")).update({ estado: sel.value });
+                            showToast("Estado del pedido actualizado.");
+                        });
+                    });
+                });
+            }
+        });
+
+        let repairsLoaded = false;
+        cmsTabRepairs.addEventListener("click", () => {
+            hideAllCmsViews();
+            cmsTabRepairs.classList.add("active");
+            cmsRepairsView.classList.remove("hidden");
+            if (!repairsLoaded) {
+                repairsLoaded = true;
+                db.collection("reparaciones").orderBy("updatedAt", "desc").onSnapshot((snap) => {
+                    const list = document.getElementById("adminRepairsList");
+                    document.getElementById("adminRepairsCount").textContent = snap.size;
+                    if (snap.empty) {
+                        list.innerHTML = `<p style="color:var(--text-muted);">No hay órdenes de reparación registradas.</p>`;
+                        return;
+                    }
+                    list.innerHTML = snap.docs.map(doc => {
+                        const r = doc.data();
+                        return `
+                            <div class="admin-product-row">
+                                <div>
+                                    <strong>${doc.id} — ${r.device}</strong>
+                                    <span style="display:block; font-size:0.82rem; color:var(--text-muted);">${r.client} • ${r.status} ${r.budget ? `• $${Number(r.budget).toFixed(2)}` : ''}</span>
+                                </div>
+                                <div class="admin-row-actions">
+                                    <button class="btn-sm btn-del btn-del-rep" data-code="${doc.id}">Borrar</button>
+                                </div>
+                            </div>
+                        `;
+                    }).join("");
+
+                    list.querySelectorAll(".btn-del-rep").forEach(btn => {
+                        btn.addEventListener("click", async () => {
+                            await db.collection("reparaciones").doc(btn.getAttribute("data-code")).delete();
+                            showToast("Orden eliminada.");
+                        });
+                    });
+                });
+            }
+        });
+
+        document.getElementById("repairAdminForm")?.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const code = document.getElementById("repCode").value.trim().toUpperCase();
+            const status = document.getElementById("repStatus").value;
+            const client = document.getElementById("repClient").value.trim();
+            const device = document.getElementById("repDevice").value.trim();
+            const budget = parseFloat(document.getElementById("repBudget").value) || 0;
+            const notes = document.getElementById("repNotes").value.trim();
+
+            await db.collection("reparaciones").doc(code).set({
+                client, device, status, budget, notes,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            e.target.reset();
+            showToast(`Orden ${code} guardada.`);
+        });
     }
 });

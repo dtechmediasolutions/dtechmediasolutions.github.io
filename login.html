@@ -113,7 +113,12 @@
             <!-- SECCIÓN EXCLUSIVA PARA ADMINISTRADOR -->
             <!-- SECCIÓN EXCLUSIVA PARA ADMINISTRADOR (CMS COMPLETO) -->
             <div id="adminPanelSection" class="admin-panel hidden">
-                
+                <button class="cms-tab-btn" id="cmsTabOrders">
+                    <span class="material-symbols-outlined">receipt_long</span> Pedidos
+                </button>
+                <button class="cms-tab-btn" id="cmsTabRepairs">
+                    <span class="material-symbols-outlined">build_circle</span> Reparaciones
+                </button>
                 <!-- Selector de Pestañas del CMS -->
                 <div class="cms-tabs">
                     <button class="cms-tab-btn active" id="cmsTabProducts">
@@ -122,6 +127,63 @@
                     <button class="cms-tab-btn" id="cmsTabProjects">
                         <span class="material-symbols-outlined">newspaper</span> Proyectos y Noticias
                     </button>
+                    <!-- VISTA CMS 3: PEDIDOS DE TIENDA -->
+                <div id="cmsOrdersView" class="hidden">
+                    <div class="admin-card">
+                        <h3>Pedidos Recibidos (<span id="adminOrdersCount">0</span>)</h3>
+                        <div class="admin-products-list" id="adminOrdersList">
+                            <p style="color: var(--text-muted);">Cargando pedidos...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VISTA CMS 4: SEGUIMIENTO DE REPARACIONES -->
+                <div id="cmsRepairsView" class="admin-grid hidden">
+                    <div class="admin-card">
+                        <h3 id="repairFormTitle">Registrar / Actualizar Reparación</h3>
+                        <form id="repairAdminForm" class="auth-form">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="repCode">Código de Orden</label>
+                                    <input type="text" id="repCode" required placeholder="Ej. DT-101">
+                                </div>
+                                <div class="form-group">
+                                    <label for="repStatus">Estado Actual</label>
+                                    <select id="repStatus" required>
+                                        <option value="Recibido">Recibido</option>
+                                        <option value="En diagnóstico">En diagnóstico</option>
+                                        <option value="Esperando repuesto">Esperando repuesto</option>
+                                        <option value="En reparación">En reparación</option>
+                                        <option value="Listo para entrega">Listo para entrega</option>
+                                        <option value="Entregado">Entregado</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="repClient">Cliente</label>
+                                <input type="text" id="repClient" required placeholder="Ej. Juan Pérez">
+                            </div>
+                            <div class="form-group">
+                                <label for="repDevice">Equipo</label>
+                                <input type="text" id="repDevice" required placeholder="Ej. Laptop HP Pavilion 15">
+                            </div>
+                            <div class="form-group">
+                                <label for="repBudget">Presupuesto / Total estimado (USD)</label>
+                                <input type="number" id="repBudget" step="0.01" min="0" placeholder="45.00">
+                            </div>
+                            <div class="form-group">
+                                <label for="repNotes">Observaciones técnicas</label>
+                                <textarea id="repNotes" rows="3" placeholder="Ej. Cambio de pasta térmica y limpieza interna completados..."></textarea>
+                            </div>
+                            <button type="submit" class="btn-nexxt" style="border:none; cursor:pointer;">Guardar Orden</button>
+                        </form>
+                    </div>
+
+                    <div class="admin-card">
+                        <h3>Órdenes Registradas (<span id="adminRepairsCount">0</span>)</h3>
+                        <div class="admin-products-list" id="adminRepairsList"></div>
+                    </div>
+                </div>
                 </div>
 
                 <!-- VISTA CMS 1: TIENDA (Productos) -->

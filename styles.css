@@ -1501,3 +1501,156 @@ footer {
     .article-body h1 { font-size: 1.65rem; }
     .comments-section { padding: 1.5rem; }
 }
+
+/* =========================================================
+   11. SEGUIMIENTO REPARACIONES, LIKES, RELACIONADOS Y PRODUCTO
+   ========================================================= */
+.repair-tracker-section {
+    max-width: 820px;
+    margin: 5rem auto 1rem auto;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 20px;
+    padding: 3rem 2rem;
+    text-align: center;
+}
+
+.repair-search-bar {
+    display: flex;
+    gap: 0.8rem;
+    max-width: 500px;
+    margin: 1.5rem auto 0 auto;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.repair-search-bar input {
+    flex: 1;
+    min-width: 220px;
+    background: var(--bg-dark);
+    border: 1px solid #334155;
+    color: #fff;
+    padding: 0.85rem 1.2rem;
+    border-radius: 50px;
+    font-size: 1rem;
+    outline: none;
+    text-transform: uppercase;
+}
+
+.repair-result {
+    margin-top: 2rem;
+    background: var(--bg-dark);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 14px;
+    padding: 1.6rem;
+    text-align: left;
+}
+
+/* Reacciones / Métricas en entrada.html */
+.article-stats-bar {
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.btn-like {
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: var(--accent-bright);
+    padding: 0.45rem 1rem;
+    border-radius: 50px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: all 0.25s ease;
+}
+
+.btn-like:hover,
+.btn-like.liked {
+    background: var(--accent);
+    color: #090d16;
+}
+
+.related-posts-section {
+    margin-top: 3rem;
+}
+
+.related-posts-section h3 {
+    font-size: 1.4rem;
+    margin-bottom: 1.4rem;
+}
+
+.related-posts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 1.5rem;
+}
+
+/* Detalle de Producto (producto.html) */
+.product-detail-wrapper {
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+.product-detail-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 20px;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+
+.product-detail-img {
+    width: 100%;
+    height: 100%;
+    min-height: 380px;
+    object-fit: cover;
+    background: #0f172a;
+}
+
+.product-detail-info {
+    padding: 2.8rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.product-detail-info h1 {
+    font-size: 2rem;
+    margin: 0.8rem 0;
+}
+
+.product-detail-price {
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: var(--accent-bright);
+    margin: 1rem 0;
+}
+
+.product-detail-desc {
+    color: #cbd5e1;
+    line-height: 1.7;
+    margin-bottom: 1.8rem;
+    white-space: pre-line;
+}
+
+.order-status-select {
+    background: var(--bg-card);
+    border: 1px solid #334155;
+    color: #fff;
+    padding: 0.4rem 0.7rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+}
+
+@media (max-width: 820px) {
+    .product-detail-card { grid-template-columns: 1fr; }
+    .product-detail-info { padding: 1.8rem; }
+}
