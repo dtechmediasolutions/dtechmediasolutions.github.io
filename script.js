@@ -604,4 +604,173 @@ document.addEventListener("DOMContentLoaded", () => {
             showToast("4 productos iniciales cargados en Firebase.");
         }
     }
+    // =========================================
+    // 7. GESTOR DE PROYECTOS Y NOTICIAS (CMS)
+    // =========================================
+    const publicProjectsGrid = document.getElementById("publicProjectsGrid");
+    if (publicProjectsGrid) {
+        db.collection("proyectos").orderBy("date", "desc").onSnapshot((snapshot) => {
+            const projects = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            if (projects.length === 0) {
+                publicProjectsGrid.innerHTML = `<p style="color: var(--text-muted); grid-column: 1/-1; text-align: center;">Pronto compartiremos nuestros proyectos y noticias aquí.</p>`;
+                return;
+            }
+            publicProjectsGrid.innerHTML = projects.map(p => `
+                <article class="project-card">
+                    <img src="${p.image || 'https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=900&q=80'}" alt="${p.title}" class="project-card-img">
+                    <div class="project-card-body">
+                        <div class="project-meta">
+                            <span class="card-badge" style="margin:0;">${p.tag}</span>
+                            <span class="project-date">${p.date || ''}</span>
+                        </div>
+                        <h3>${p.title}</h3>
+                        <p>${p.summary}</p>
+                    </div>
+                </article>
+            `).join("");
+        }, (err) => {
+            console.error("Error cargando proyectos:", err);
+            publicProjectsGrid.innerHTML = `<p style="color: #f87171; grid-column: 1/-1; text-align: center;">Error al cargar los proyectos.</p>`;
+        });
+    }
+
+    // Pestañas del CMS en login.html
+    const cmsTabProducts = document.getElementById("cmsTabProducts");
+    const cmsTabProjects = document.getElementById("cmsTabProjects");
+    const cmsProductsView = document.getElementById("cmsProductsView");
+    const cmsProjectsView = document.getElementById("cmsProjectsView");
+
+    if (cmsTabProducts && cmsTabProjects) {
+        cmsTabProducts.addEventListener("click", () => {
+            cmsTabProducts.classList.add("active");
+            cmsTabProjects.classList.remove("active");
+            cmsProductsView.classList.remove("hidden");
+            cmsProjectsView.classList.add("hidden");
+        });
+
+        cmsTabProjects.addEventListener("click", () => {
+            cmsTabProjects.classList.add("active");
+            cmsTabProducts.classList.remove("active");
+            cmsProjectsView.classList.remove("hidden");
+            cmsProductsView.classList.add("hidden");
+            subscribeAdminProjects();
+        });
+    }
+
+    // Formulario de Proyectos/Noticias
+    const projectAdminForm = document.getElementById("projectAdminForm");
+    const projImageFile = document.getElementById("projImageFile");
+    let projUploadedBase64 = "";
+
+    projImageFile?.addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (file.size > 650000) {
+            showToast("La imagen debe pesar menos de 650 KB o usa una URL externa.");
+            projImageFile.value = "";
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => { projUploadedBase64 = reader.result; };
+        reader.readAsDataURL(file);
+    });
+
+    projectAdminForm?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const editId = document.getElementById("editProjectId").value;
+        const title = document.getElementById("projTitle").value.trim();
+        const tag = document.getElementById("projTag").value;
+        const date = document.getElementById("projDate").value;
+        const imageUrl = document.getElementById("projImage").value.trim();
+        const summary = document.getElementById("projSummary").value.trim();
+
+        const finalImage = projUploadedBase64 || imageUrl || "https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=900&q=80";
+
+        try {
+            if (editId) {
+                await db.collection("proyectos").doc(editId).update({
+                    title, tag, date, image: finalImage, summary
+                });
+                showToast("Entrada actualizada.");
+            } else {
+                await db.collection("proyectos").add({
+                    title, tag, date, image: finalImage, summary,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                showToast("Entrada publicada en Soluciones.");
+            }
+            resetProjectForm();
+        } catch (error) {
+            showToast("Error al guardar entrada: " + error.message);
+        }
+    });
+
+    function resetProjectForm() {
+        projectAdminForm?.reset();
+        const idEl = document.getElementById("editProjectId");
+        if (idEl) idEl.value = "";
+        const titleEl = document.getElementById("projectFormTitle");
+        if (titleEl) titleEl.textContent = "Publicar Entrada / Proyecto";
+        document.getElementById("cancelProjectEditBtn")?.classList.add("hidden");
+        projUploadedBase64 = "";
+    }
+
+    document.getElementById("cancelProjectEditBtn")?.addEventListener("click", resetProjectForm);
+
+    let adminProjectsUnsubscribe = null;
+    function subscribeAdminProjects() {
+        if (adminProjectsUnsubscribe) return;
+        const list = document.getElementById("adminProjectsList");
+        const countEl = document.getElementById("adminProjectCount");
+        if (!list) return;
+
+        adminProjectsUnsubscribe = db.collection("proyectos").orderBy("date", "desc").onSnapshot((snapshot) => {
+            const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            if (countEl) countEl.textContent = items.length;
+
+            if (items.length === 0) {
+                list.innerHTML = `<p style="color: var(--text-muted);">Aún no hay proyectos ni noticias publicadas.</p>`;
+                return;
+            }
+
+            list.innerHTML = items.map(p => `
+                <div class="admin-product-row">
+                    <div>
+                        <strong style="display:block;">${p.title}</strong>
+                        <span style="font-size:0.82rem; color: var(--text-muted);">${p.tag} • ${p.date || ''}</span>
+                    </div>
+                    <div class="admin-row-actions">
+                        <button class="btn-sm btn-edit btn-edit-proj" data-id="${p.id}">Editar</button>
+                        <button class="btn-sm btn-del btn-del-proj" data-id="${p.id}">Borrar</button>
+                    </div>
+                </div>
+            `).join("");
+
+            list.querySelectorAll(".btn-edit-proj").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const proj = items.find(p => p.id === btn.getAttribute("data-id"));
+                    if (!proj) return;
+                    document.getElementById("editProjectId").value = proj.id;
+                    document.getElementById("projTitle").value = proj.title;
+                    document.getElementById("projTag").value = proj.tag;
+                    document.getElementById("projDate").value = proj.date || "";
+                    document.getElementById("projImage").value = (proj.image || "").startsWith("data:") ? "" : (proj.image || "");
+                    document.getElementById("projSummary").value = proj.summary;
+                    document.getElementById("projectFormTitle").textContent = "Editando Entrada";
+                    document.getElementById("cancelProjectEditBtn").classList.remove("hidden");
+                });
+            });
+
+            list.querySelectorAll(".btn-del-proj").forEach(btn => {
+                btn.addEventListener("click", async () => {
+                    try {
+                        await db.collection("proyectos").doc(btn.getAttribute("data-id")).delete();
+                        showToast("Entrada eliminada.");
+                    } catch (err) {
+                        showToast("Error al eliminar: " + err.message);
+                    }
+                });
+            });
+        });
+    }
 });

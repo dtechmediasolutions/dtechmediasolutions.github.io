@@ -1233,3 +1233,102 @@ footer {
     .nexxt-card { padding: 2rem 1.5rem; min-height: 320px; }
     .card-info h3 { font-size: 1.6rem; }
 }
+
+/* =========================================================
+   9. CMS TABS Y SECCIÓN DE PROYECTOS / NOTICIAS
+   ========================================================= */
+.cms-tabs {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+}
+
+.cms-tab-btn {
+    background: var(--bg-card);
+    color: var(--text-muted);
+    border: 1px solid var(--border-subtle);
+    padding: 0.85rem 1.6rem;
+    border-radius: 50px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: all 0.25s ease;
+}
+
+.cms-tab-btn.active,
+.cms-tab-btn:hover {
+    background: var(--accent);
+    color: #090d16;
+    border-color: var(--accent);
+}
+
+.projects-showcase-section {
+    max-width: 1200px;
+    margin: 6rem auto 2rem auto;
+    text-align: center;
+}
+
+.projects-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+    gap: 2rem;
+    text-align: left;
+}
+
+.project-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.3s ease, border-color 0.3s ease;
+}
+
+.project-card:hover {
+    transform: translateY(-6px);
+    border-color: var(--accent-bright);
+}
+
+.project-card-img {
+    width: 100%;
+    height: 210px;
+    object-fit: cover;
+    background: #0f172a;
+}
+
+.project-card-body {
+    padding: 1.6rem;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+}
+
+.project-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.8rem;
+}
+
+.project-date {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.project-card-body h3 {
+    font-size: 1.25rem;
+    margin-bottom: 0.7rem;
+    line-height: 1.3;
+}
+
+.project-card-body p {
+    color: #cbd5e1;
+    font-size: 0.92rem;
+    line-height: 1.6;
+}

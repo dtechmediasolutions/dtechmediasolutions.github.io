@@ -111,9 +111,21 @@
             </div>
 
             <!-- SECCIÓN EXCLUSIVA PARA ADMINISTRADOR -->
+            <!-- SECCIÓN EXCLUSIVA PARA ADMINISTRADOR (CMS COMPLETO) -->
             <div id="adminPanelSection" class="admin-panel hidden">
-                <div class="admin-grid">
-                    <!-- Formulario Publicar / Editar Producto -->
+                
+                <!-- Selector de Pestañas del CMS -->
+                <div class="cms-tabs">
+                    <button class="cms-tab-btn active" id="cmsTabProducts">
+                        <span class="material-symbols-outlined">shopping_bag</span> Gestionar Tienda
+                    </button>
+                    <button class="cms-tab-btn" id="cmsTabProjects">
+                        <span class="material-symbols-outlined">newspaper</span> Proyectos y Noticias
+                    </button>
+                </div>
+
+                <!-- VISTA CMS 1: TIENDA (Productos) -->
+                <div id="cmsProductsView" class="admin-grid">
                     <div class="admin-card">
                         <h3 id="productFormTitle">Publicar Nuevo Producto</h3>
                         <form id="productAdminForm" class="auth-form">
@@ -141,13 +153,13 @@
                                 </select>
                             </div>
                             <div class="form-group">
-                                <label for="prodImage">URL de la imagen (o sube un archivo abajo)</label>
+                                <label for="prodImage">URL de la imagen (o sube archivo)</label>
                                 <input type="url" id="prodImage" placeholder="https://...">
                                 <input type="file" id="prodImageFile" accept="image/*" style="margin-top: 0.5rem; font-size: 0.85rem;">
                             </div>
                             <div class="form-group">
                                 <label for="prodDesc">Descripción breve</label>
-                                <textarea id="prodDesc" rows="3" required placeholder="Especificaciones clave, garantía, compatibilidad..."></textarea>
+                                <textarea id="prodDesc" rows="3" required placeholder="Especificaciones clave, garantía..."></textarea>
                             </div>
                             <div style="display: flex; gap: 0.8rem;">
                                 <button type="submit" class="btn-nexxt" style="border: none; cursor: pointer;">Guardar Producto</button>
@@ -156,12 +168,59 @@
                         </form>
                     </div>
 
-                    <!-- Listado de Productos Publicados -->
                     <div class="admin-card">
                         <h3>Inventario Publicado (<span id="adminProductCount">0</span>)</h3>
                         <div class="admin-products-list" id="adminProductsList"></div>
                     </div>
                 </div>
+
+                <!-- VISTA CMS 2: PROYECTOS Y NOTICIAS (Tipo Noticiero) -->
+                <div id="cmsProjectsView" class="admin-grid hidden">
+                    <div class="admin-card">
+                        <h3 id="projectFormTitle">Publicar Entrada / Proyecto</h3>
+                        <form id="projectAdminForm" class="auth-form">
+                            <input type="hidden" id="editProjectId">
+                            <div class="form-group">
+                                <label for="projTitle">Titular o Nombre del Proyecto</label>
+                                <input type="text" id="projTitle" required placeholder="Ej. Automatización de iluminación en Quitumbe">
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="projTag">Etiqueta / Sección</label>
+                                    <select id="projTag" required>
+                                        <option value="Domótica">Proyecto Domótica</option>
+                                        <option value="Soporte Técnico">Caso Soporte Técnico</option>
+                                        <option value="Noticia">Noticia Tech</option>
+                                        <option value="Lanzamiento">Nuevo Servicio</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="projDate">Fecha de publicación</label>
+                                    <input type="date" id="projDate" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="projImage">URL de la portada (o sube foto desde tu PC)</label>
+                                <input type="url" id="projImage" placeholder="https://...">
+                                <input type="file" id="projImageFile" accept="image/*" style="margin-top: 0.5rem; font-size: 0.85rem;">
+                            </div>
+                            <div class="form-group">
+                                <label for="projSummary">Resumen / Cuerpo de la entrada</label>
+                                <textarea id="projSummary" rows="5" required placeholder="Cuenta qué problema se resolvió, qué equipos se usaron o la noticia principal..."></textarea>
+                            </div>
+                            <div style="display: flex; gap: 0.8rem;">
+                                <button type="submit" class="btn-nexxt" style="border: none; cursor: pointer;">Publicar Entrada</button>
+                                <button type="button" id="cancelProjectEditBtn" class="btn-logout hidden">Cancelar</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="admin-card">
+                        <h3>Entradas Publicadas (<span id="adminProjectCount">0</span>)</h3>
+                        <div class="admin-products-list" id="adminProjectsList"></div>
+                    </div>
+                </div>
+
             </div>
         </div>
     </main>
