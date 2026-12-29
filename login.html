@@ -119,15 +119,22 @@
                 <button class="cms-tab-btn" id="cmsTabRepairs">
                     <span class="material-symbols-outlined">build_circle</span> Reparaciones
                 </button>
-                <!-- Selector de Pestañas del CMS -->
+                <!-- Selector de Pestañas del CMS (4 botones juntos en una sola barra) -->
                 <div class="cms-tabs">
-                    <button class="cms-tab-btn active" id="cmsTabProducts">
+                    <button type="button" class="cms-tab-btn active" id="cmsTabProducts">
                         <span class="material-symbols-outlined">shopping_bag</span> Gestionar Tienda
                     </button>
-                    <button class="cms-tab-btn" id="cmsTabProjects">
+                    <button type="button" class="cms-tab-btn" id="cmsTabProjects">
                         <span class="material-symbols-outlined">newspaper</span> Proyectos y Noticias
                     </button>
-                    <!-- VISTA CMS 3: PEDIDOS DE TIENDA -->
+                    <button type="button" class="cms-tab-btn" id="cmsTabOrders">
+                        <span class="material-symbols-outlined">receipt_long</span> Pedidos
+                    </button>
+                    <button type="button" class="cms-tab-btn" id="cmsTabRepairs">
+                        <span class="material-symbols-outlined">build_circle</span> Reparaciones
+                    </button>
+                </div>
+                <!-- VISTA CMS 3: PEDIDOS DE TIENDA -->
                 <div id="cmsOrdersView" class="hidden">
                     <div class="admin-card">
                         <h3>Pedidos Recibidos (<span id="adminOrdersCount">0</span>)</h3>
